@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔術速算骰子</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163962;--blue:#1664d9;--paper:#fff;--muted:#506e91}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;color:var(--ink);background:linear-gradient(#b4e7ff,#e1f7ff 63%,#fffddd);font:700 18px/1.5 "Microsoft JhengHei","PingFang TC",sans-serif}
+button,input{font:inherit;color:inherit;border:0}
+button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.45em;padding:0;cursor:pointer;background:none;transition:filter .16s,translate .16s,box-shadow .16s}
+button:not(:disabled):hover{filter:brightness(1.05);translate:0 -2px}
+button:not(:disabled):active{translate:0 3px}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid #ffb000;outline-offset:4px}
+[hidden]{display:none!important}
+.icon{display:inline-block;flex:none;width:1.28em;height:1.28em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round}
+.scene{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.cloud{position:absolute;width:clamp(180px,24vw,440px);height:auto;color:#fff;opacity:.87}
+.cloud.a{left:-6%;top:12%}.cloud.b{right:-6%;top:31%;width:30vw}.cloud.c{left:10%;top:63%;width:15vw;opacity:.7}
+.land{width:100%;height:25%;position:absolute;bottom:0;left:0}
+main{width:min(1050px,93%);padding:clamp(18px,4vh,56px) 0;container-type:inline-size}
+header,.tools,.title,.score,.sheet-top,.actions{display:flex;align-items:center}
+header,.sheet-top{justify-content:space-between}
+header{margin:0 .6% clamp(16px,2.8vh,30px)}
+.title{gap:12px}
+.logo{width:clamp(62px,9cqw,98px);overflow:visible;filter:drop-shadow(0 4px 0 #428ccc45)}
+h1{font-size:clamp(28px,4.35cqw,48px);line-height:1.22;margin:0;letter-spacing:.04em;color:#103d74;-webkit-text-stroke:.038em;text-shadow:0 3px white,0 5px #78b9ec55}
+.tools{gap:14px;font-size:18px}
+.tool,.score{gap:9px;min-height:48px;background:#fffffff2;border:2px solid white;border-radius:30px;padding:6px 18px;box-shadow:0 4px 0 #76bade77}
+.score .icon{width:29px;height:29px;stroke:#ea9412;fill:#ffcf27;stroke-width:1.6;filter:drop-shadow(0 2px #e9921a)}
+.score b{font:bold 25px/1 Arial;color:var(--blue)}
+.tool .icon{color:#347cd8}
+.board{position:relative;isolation:isolate;background:linear-gradient(#62c1ff,#3186e9 35%,#286ed8);border:3px solid #2261b8;box-shadow:0 7px #164eac,0 13px 0 #73b5de70,0 19px 32px #25599725,inset 0 4px 0 #a1e3ff;border-radius:42px;padding:clamp(10px,1.25cqw,14px)}
+.felt{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 50% 47%,#319fee,#1674d6 73%,#1361bf);box-shadow:inset 0 6px 14px #083f9c80,0 2px #79c8ff;border:2px solid #1455ad;border-radius:30px;padding:clamp(22px,2.45cqw,28px) 0 clamp(26px,3.1cqw,34px)}
+.felt:before,.felt:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.felt:before{inset:10px;border:2px dashed #a3e5ff75;border-radius:22px}
+.felt:after{inset:0;background:radial-gradient(circle,#c0eeff30 1.5px,transparent 1.8px) 0 0/18px 18px;border-radius:inherit;mask-image:linear-gradient(90deg,black,transparent 45%,transparent 55%,black)}
+.tray{position:relative;width:100%;height:30cqw;max-height:330px;margin:.5cqw 0;--size:21%;--spread:1}
+.table-note{color:white;text-shadow:0 2px 3px #1254aa;font-size:clamp(15px,1.85cqw,20px);letter-spacing:.03em;display:flex;align-items:center;gap:.5em;justify-content:center}
+.table-note .icon{width:1.15em;height:1.15em}
+.red{--light:#ff9881;--face:#ff5655;--side:#d42c40;--edge:#a5253e;--tint:#fff0ef;--text:#b4233c}
+.gold{--light:#ffda62;--face:#ffa51e;--side:#df6b09;--edge:#b0550e;--tint:#fff5d9;--text:#a35005}
+.green{--light:#75f3ac;--face:#21c888;--side:#049664;--edge:#007452;--tint:#dcfff0;--text:#007552}
+.blue{--light:#7adfff;--face:#2bb6fa;--side:#057bd9;--edge:#0459ac;--tint:#e2f5ff;--text:#0064ae}
+.purple{--light:#cd9cff;--face:#a271f9;--side:#7141d8;--edge:#5824b0;--tint:#f2eaff;--text:#7337bd}
+.die{position:absolute;width:var(--size);aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;user-select:none;-webkit-user-select:none;border-radius:32%;cursor:grab;-webkit-tap-highlight-color:transparent}
+.die canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.die:before{content:"";position:absolute;bottom:3%;left:7%;width:86%;height:53%;border-radius:50%;transform:scale(var(--shadow,1));background:radial-gradient(ellipse,#02184ec2 5%,#00337280 46%,transparent 72%);opacity:var(--density,1)}
+.die:not(:disabled):is(:hover,:active){translate:0;filter:none}
+.die:not(:disabled):hover canvas{filter:brightness(1.06)}
+.die:not(:disabled):active{cursor:grabbing}
+.tray.settled .die canvas{animation:shine 3.4s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes shine{0%,70%,100%{filter:drop-shadow(0 0 0 #ffffe100)}85%{filter:drop-shadow(0 0 6px #fffbb3aa) brightness(1.08)}}
+.ones{color:#b05200;background:#ffdf69;border-radius:5px}
+.spark{position:absolute;fill:#caf5ff;stroke:none;z-index:-1;opacity:.7;width:2.5%;height:auto}
+.s1{top:19%;left:7%}.s2{bottom:17%;left:21%;width:1.6%}.s3{top:15%;right:18%;width:1.7%}.s4{bottom:24%;right:8%}
+.actions{position:relative;justify-content:center;gap:16px;min-height:64px}
+.primary{min-width:245px;min-height:64px;padding:8px 28px;border:2px solid #b2570a;border-radius:45px;background:linear-gradient(#ffeb75,#ffcb2e 80%);box-shadow:inset 0 4px #fff6a7,0 5px #f29318,0 7px #ab590e,0 12px 0 #0b419567;color:#693905;font-size:26px;letter-spacing:.05em;-webkit-text-stroke:.025em}
+.primary .icon{rotate:-12deg;stroke-width:1.95}
+.actions.start:before,.actions.start:after{content:"";position:absolute;width:32px;height:50px;right:calc(100% + 14px);background:linear-gradient(#fff497,#ffd042);clip-path:polygon(13% 0,100% 29%,0 14%,0 0,0 42%,86% 50%,0 58%,0 42%,0 86%,100% 71%,13% 100%,0 86%,0 0)}
+.actions.start:after{left:calc(100% + 14px);transform:scaleX(-1)}
+.sheet{margin:clamp(24px,3.2cqw,35px) 0 7px;background:#fff;border:2px solid #acd5f5;box-shadow:0 6px #a0cef2,0 12px 23px #28599822;border-radius:28px;padding:clamp(16px,2.5cqw,28px) 3.3% clamp(23px,3.2cqw,36px)}
+.sheet-top{margin-bottom:2cqw}
+h2{display:flex;align-items:center;gap:.42em;font-size:clamp(20px,2.5cqw,26px);margin:0;letter-spacing:.045em;-webkit-text-stroke:.018em}
+h2 .icon{color:#196cce;fill:#e0f5ff;width:1.14em}
+.hint{border:1.5px solid #ffd478;background:#fff7d9;border-radius:24px;color:#925000;padding:7px 16px;gap:6px;font-size:17px}
+.hint .icon{stroke:#d67e03;fill:#ffe04d}
+.equation,.slots,.answer{display:flex;align-items:center}
+.equation{gap:1.3cqw;justify-content:space-between}
+.slots{flex:1;justify-content:space-between}
+.slot{display:flex;align-items:center;justify-content:center;width:15.1%;height:6.65cqw;background:#f1f7ff;border:2px dashed #a9c8ed;border-radius:15px;color:var(--text);font:800 3.15cqw/1 Arial;user-select:none;-webkit-user-select:none}
+.slot.filled{border:2px solid var(--face);background:var(--tint)}
+.slot.empty:after{content:"";width:8px;aspect-ratio:1;border-radius:50%;background:#bad3ee}
+.sign{color:#55769f;font:800 3.3cqw/1 Arial}
+.answer{gap:1.2cqw}
+input{width:12cqw;height:6.65cqw;padding:0;text-align:center;background:#fff;border-radius:15px;box-shadow:inset 0 2px 3px #08386610;border:2px solid #65a8ff;font:800 3.2cqw/1 Arial}
+input::placeholder{font:700 2.1cqw/1.4 "Microsoft JhengHei",sans-serif;color:#7991b0}
+input:disabled{background:#f6f9fe;border-color:#cedff3}
+.submit{height:6.25cqw;min-width:13.7cqw;font-size:2cqw;color:white;background:linear-gradient(#328df7,#1464dd);border:2px solid #195aca;box-shadow:0 4px #0b48a9,inset 0 2px #ffffff52;border-radius:15px;gap:.28em}
+.submit:disabled{color:#607d9e;background:#e0ebf7;box-shadow:0 4px #c6d9ed;border-color:#d6e6f5}
+#feedback,#tip{margin:19px 0 0;padding:14px 18px;background:#fff7df;border-radius:14px;color:#824808;font-size:17px;line-height:1.7}
+#feedback{text-align:center}
+#feedback.success{background:#e0fbef;color:#096746}
+#feedback.error{background:#ffefed;color:#ad2e2e}
+#solution{margin-top:8px;font-size:17px}
+.link{color:#145ac2;text-decoration:underline;text-underline-offset:4px;padding:0 .45em}
+dialog{width:min(92vw,510px);margin:auto;padding:28px;border:2px solid #b2dcff;border-radius:25px;color:var(--ink);box-shadow:0 9px 0 #90c8f2,0 20px 55px #0a315d50;font-size:17px}
+dialog::backdrop{background:#09285580;backdrop-filter:blur(4px)}
+dialog ol{padding-left:1.55em;line-height:1.7}
+dialog li{padding:4px}
+dialog summary{cursor:pointer;color:#1558b5}
+dialog p{font-weight:500}
+dialog .submit{height:48px;font-size:18px;width:100%;margin-top:18px}
+dialog small{font-size:14px;color:var(--muted);display:block;margin-top:15px}
+.confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#inspect{width:min(94vw,440px);text-align:center;padding:21px 24px 24px}
+#inspect h2{justify-content:center}
+#inspect .current{margin:6px 0 0;color:#355b8a;font-size:16px}
+#inspect .current b{font:bold 21px Arial;color:var(--text)}
+#model{display:block;touch-action:none;cursor:grab;width:min(100%,42svh);margin:0 auto;aspect-ratio:1;background:radial-gradient(ellipse closest-side,#e1f1ff,transparent);border-radius:24px}
+#model:active{cursor:grabbing}
+#model:focus-visible{outline:3px solid #62a6f1}
+#inspect .instructions{font-weight:700;font-size:15px;color:var(--muted);margin:0 0 12px}
+.viewFaces{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.viewFaces button{border:2px solid #d4e3f7;background:#f2f8ff;min-height:43px;color:#44648c;border-radius:10px;font:bold clamp(14px,4.2vw,19px) Arial}
+.viewFaces button[aria-pressed=true]{background:var(--tint);border-color:var(--face);color:var(--text)}
+@container (max-width:760px){
+ .tools{gap:9px;font-size:15px}.tool,.score{min-height:41px;gap:6px;padding:4px 11px}.score b{font-size:21px}.title{gap:6px}
+ .actions,.primary{min-height:54px}.primary{min-width:200px;font-size:22px}
+ .tray{height:35cqw;--size:22.5%}
+ .board{border-radius:32px}.felt{border-radius:21px}.felt:before{border-radius:16px;inset:7px}
+ .equation{flex-wrap:wrap;gap:15px}.slots{flex:0 0 100%}.slot{height:10cqw;font-size:4.7cqw;border-radius:11px}.sign{font-size:5cqw}
+ .answer{flex:1;gap:3cqw}.submit,input{height:52px;flex:1;width:0;font-size:19px;border-radius:12px}
+ input{font-size:26px}input::placeholder{font-size:18px}
+ .sheet-top{margin-bottom:15px}.sheet{border-radius:22px}.hint{font-size:15px;padding:5px 10px}
+
+}
+@container(max-width:545px){
+ header{margin-bottom:15px}.logo{width:12cqw}h1{font-size:6.2cqw;letter-spacing:0}
+ .tools{gap:7px;font-size:14px}.tool span,.score span:first-of-type{display:none}.tool{padding:0;width:36px}.tool,.score{min-height:36px}.score{padding:2px 8px;gap:4px}.score .icon{width:21px;height:21px}.score b{font-size:18px}.tool .icon{width:22px;height:22px}
+ .board{border-radius:25px;padding:6px;border-width:2px}
+ .felt{padding:23px 0 27px;border-radius:18px}.felt:before{inset:5px;border-width:1px;border-radius:13px}
+ .tray{height:61cqw;--size:33%;--spread:2;margin:2cqw 0 3cqw}
+ .table-note{font-size:clamp(13px,3.65cqw,16px)}
+ .primary{font-size:20px;min-width:165px;padding:6px 20px}.actions,.primary{min-height:48px}.actions{gap:6px;flex-direction:column}.actions.start:before,.actions.start:after{height:34px;width:21px}
+
+ .sheet{padding:14px 3.5% 20px}.slot{height:12cqw;font-size:5.2cqw;border-radius:9px}.sign{font-size:5.5cqw}
+ .submit,input{height:47px}.submit{font-size:16px}h2{font-size:19px}.hint{font-size:14px}
+ #tip,#feedback,#solution{font-size:15px;padding:10px}
+}
+@media(max-width:600px){main{width:96%;padding:20px 0}body{align-items:safe center}.land{height:19%}.cloud.a{top:6%}}
+@media(max-height:830px) and (min-width:850px){main{width:min(92%,960px);padding:17px 0}header{margin-bottom:14px}.tray{height:28cqw}.sheet{padding-block:17px 24px;margin-top:26px}.sheet-top{margin-bottom:14px}.felt{padding:25px 0 30px}.primary,.actions{min-height:55px}}
+@media(max-height:690px) and (min-width:850px){main{width:min(92%,880px);padding:10px 0}.tray{height:27cqw}.felt{padding:20px 0 25px}.sheet{padding-block:12px 16px}.sheet-top{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <symbol id="die" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M7 7h.1M17 7h.1M12 12h.1M7 17h.1M17 17h.1" stroke-width="3"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="M10.5 3Q12 .1 13.5 3l2.3 4.6 5 .8q3.2.4.9 2.7l-3.6 3.6.9 5q.6 3.2-2.4 1.7L12 19l-4.6 2.4q-3 1.5-2.4-1.7l.9-5-3.6-3.6Q0 8.8 3.2 8.4l5-.8z"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.2 2.8Q12 12.4 12 14m0 3h.01"/></symbol>
+ <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM9.5 20h5M11 23h2"/><path d="M9 8q.3-2.4 3-3" stroke="white"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M3 16 16 3q2-2 4 0l1 1q2 2 0 4L8 21l-6 1Z"/><path d="m14 5 5 5M3 16l5 5"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3"/></symbol>
+ <symbol id="glint" viewBox="0 0 30 35"><path d="M15 0Q17 15 30 17.5Q17 20 15 35Q13 20 0 17.5Q13 15 15 0"/></symbol>
+ <symbol id="cloud" viewBox="0 0 310 114"><path fill="currentColor" d="M20 113C-17 110 4 68 39 74Q49 31 96 45C116-15 210-20 218 55Q261 39 273 80C314 78 327 113 286 113Z"/></symbol>
+</defs>
+</svg>
+<div class="scene" aria-hidden="true">
+ <svg class="cloud a" viewBox="0 0 310 114"><use href="#cloud"/></svg>
+ <svg class="cloud b" viewBox="0 0 310 114"><use href="#cloud"/></svg>
+ <svg class="cloud c" viewBox="0 0 310 114"><use href="#cloud"/></svg>
+ <svg class="land" viewBox="0 0 1440 230" preserveAspectRatio="none">
+  <path fill="#a1e3ca" d="M0 45Q149 36 357 163T1086 126Q1310 0 1440 16V230H0Z"/>
+  <path fill="#c1ed96" d="M0 113Q240 28 514 163T1070 174Q1290 33 1440 92V230H0Z"/>
+  <path fill="#8ddba0" d="M0 147Q100 108 300 185T940 208Q1280 189 1440 123V230H0Z"/>
+  <g fill="none" stroke="#57be8d" stroke-width="7" stroke-linecap="round"><path d="M60 199l-10-12m19 10 3-20m9 24 12-11m1224 21-11-12m21 10 7-17m52-34-6-13m17 13 10-14"/></g>
+ </svg>
+</div>
+<main>
+ <header>
+  <div class="title">
+   <svg class="logo" viewBox="0 0 99 74" aria-hidden="true">
+    <g transform="translate(8 19) rotate(-17 24 24)">
+     <rect x="-2" y="1" width="49" height="49" rx="12" fill="#e8970d" stroke="white" stroke-width="6"/>
+     <rect x="-2" y="-2" width="49" height="46" rx="11" fill="#ffcb32" stroke="#ef9215" stroke-width="2"/>
+     <g fill="white"><circle cx="10" cy="10" r="5"/><circle cx="23" cy="21" r="5"/><circle cx="35" cy="32" r="5"/></g>
+    </g>
+    <g transform="translate(42 5) rotate(15 25 25)">
+     <rect x="-2" y="0" width="51" height="54" rx="12" fill="#184eb7" stroke="white" stroke-width="6"/>
+     <rect x="-2" y="0" width="51" height="48" rx="11" fill="#248bfa" stroke="#164baf" stroke-width="2"/>
+     <g fill="white"><circle cx="10" cy="11" r="5"/><circle cx="36" cy="11" r="5"/><circle cx="23" cy="24" r="5"/><circle cx="10" cy="37" r="5"/><circle cx="36" cy="37" r="5"/></g>
+    </g>
+   </svg>
+   <h1>魔術速算骰子</h1>
+  </div>
+  <div class="tools">
+   <div class="score" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#star"/></svg><span>答對</span><b id="score">0</b><span>題</span></div>
+   <button class="tool" id="helpButton" aria-label="玩法說明"><svg class="icon" aria-hidden="true"><use href="#help"/></svg><span>玩法說明</span></button>
+  </div>
+ </header>
+ <section class="board" aria-label="骰子區">
+  <div class="felt">
+   <div class="table-note">
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.8-6l2 2m0-5v5h-5M21 12A9 9 0 0 1 5.2 18l-2-2m0 5v-5h5"/></svg>
+    <span id="note" role="status">點骰子看六面，翻轉後加總朝上的數字</span>
+   </div>
+   <svg class="spark s1" viewBox="0 0 30 35"><use href="#glint"/></svg>
+   <svg class="spark s2" viewBox="0 0 30 35"><use href="#glint"/></svg>
+   <svg class="spark s3" viewBox="0 0 30 35"><use href="#glint"/></svg>
+   <svg class="spark s4" viewBox="0 0 30 35"><use href="#glint"/></svg>
+   <div class="tray" id="tray"></div>
+   <div class="actions start" id="actions">
+    <button class="primary" id="roll"><svg class="icon" aria-hidden="true"><use href="#die"/></svg><span>翻轉骰子</span></button>
+   </div>
+  </div>
+ </section>
+ <section class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-top">
+   <h2 id="sheetTitle"><svg class="icon" aria-hidden="true"><use href="#pencil"/></svg>我的算式</h2>
+   <button class="hint" id="hint" aria-expanded="false" aria-controls="tip"><svg class="icon" aria-hidden="true"><use href="#bulb"/></svg><span>速算提示</span></button>
+  </div>
+  <form id="equation" class="equation" autocomplete="off">
+   <div class="slots" id="slots"></div>
+   <span class="sign">=</span>
+   <div class="answer">
+    <input id="answer" type="text" inputmode="numeric" enterkeyhint="done" maxlength="4" aria-label="五顆骰子的總和" placeholder="答案" disabled>
+    <button class="submit" id="check" disabled><svg class="icon" aria-hidden="true"><use href="#tick"/></svg>核對答案</button>
+   </div>
+  </form>
+  <div id="feedback" role="status" hidden>
+   <span id="message"></span>
+   <button class="link" id="showSolution" hidden>看解法</button>
+   <div id="solution" hidden></div>
+  </div>
+  <div id="tip" hidden>
+   <b>只看個位數就能速算！</b><br>
+   先把 5 個個位數加起來，寫在答案的後兩位。再用 50 減去這個和，寫在前兩位。<br>
+   例如個位數加起來是 5，後兩位要寫 05。前兩位是 50 − 5 ＝ 45，合起來就是 4505。
+  </div>
+ </section>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <h2 id="guideTitle">玩法說明</h2>
+ <ol>
+  <li>按「翻轉骰子」，五顆骰子會一起拋出。停穩後，只算每顆<b>朝上</b>的數字。下方會自動列出同色的數字。</li>
+  <li>按住骰子拖曳就能翻看，放手後會回到原位。點一下可以放大骰子，在放大畫面拖曳或選擇六個面。翻看時，這一題的數字始終固定。</li>
+  <li>把 5 個數字相加，輸入總和，按「核對答案」。每答對一題就得到一顆星，答錯可以再試。</li>
+ </ol>
+ <details><summary>為什麼只看個位數就能算？</summary>
+  <p>以紅骰子為例，780 和 681 的個位數相差 1，整個數就相差 99。把每個骰面加上它的個位數乘以 99，都會得到這顆骰子的固定值。例如 681 ＋ 99 × 1 ＝ 780。</p>
+  <p>五顆的固定值依序是 780、1070、960、1350、840，加起來剛好是 5000。假設個位數的和是 S，總和就等於 5000 − 99 × S，也就是 (50 − S) × 100 ＋ S。</p>
+ </details>
+ <small>骰面數字取自第 44 屆全國科展，永福國小《魔術數學骰子》（080401）。</small>
+ <form method="dialog"><button class="submit" autofocus>知道了</button></form>
+</dialog>
+<dialog id="inspect" aria-labelledby="inspectTitle">
+ <h2 id="inspectTitle">翻看骰子</h2>
+ <div class="current"><span id="topLabel">朝上的數字</span> <b id="topValue"></b></div>
+ <canvas id="model" tabindex="0" aria-label="拖曳或用方向鍵翻轉骰子"></canvas>
+ <p class="instructions">拖曳骰子或點選數字，看看其他面</p>
+ <div class="viewFaces" id="faceList" role="group" aria-label="六個骰面"></div>
+ <form method="dialog"><button class="submit" autofocus>回到桌面</button></form>
+</dialog>
+<canvas class="confetti" id="confetti" hidden aria-hidden="true"></canvas>
+<script>
+"use strict";
+const faces = [
+  [384, 780, 186, 483, 681, 285],
+  [377, 179, 872, 278, 773, 971],
+  [564, 366, 762, 663, 168, 960],
+  [459, 756, 954, 657, 855, 558],
+  [741, 642, 345, 840, 147, 543]
+];
+const colors = ["red", "gold", "green", "blue", "purple"];
+const byId = id => document.getElementById(id);
+const tray = byId("tray");
+const slots = byId("slots");
+const answer = byId("answer");
+const roll = byId("roll");
+const note = byId("note");
+const feedback = byId("feedback");
+const inspect = byId("inspect");
+const model = byId("model");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const palette = [[241,58,64],[251,151,13],[12,177,116],[18,151,235],[143,83,231]];
+const names = ["紅色","橘色","綠色","藍色","紫色"];
+let phase = "ready";
+let score = 0;
+let drag = null;
+let inspection = null;
+
+// Unit quaternions keep the same six physical faces through every rotation.
+function rotation(axis, angle) {
+  const q = [0,0,0,Math.cos(angle/2)];
+  q[axis] = Math.sin(angle/2);
+  return q;
+}
+const turnX = angle => rotation(0, angle);
+const turnY = angle => rotation(1, angle);
+const turnZ = angle => rotation(2, angle);
+const inverse = ([x,y,z,w]) => [-x,-y,-z,w];
+function compose([x,y,z,w], [a,b,c,d]) {
+  return [
+    w*a + x*d + y*c - z*b,
+    w*b - x*c + y*d + z*a,
+    w*c + x*b - y*a + z*d,
+    w*d - x*a - y*b - z*c
+  ];
+}
+function blend(from, to, amount) {
+  const dot = from.reduce((sum, n, i) => sum + n*to[i], 0);
+  const q = from.map((n,i) => n*(1-amount) + (dot < 0 ? -1 : 1)*amount*to[i]);
+  const length = Math.hypot(...q);
+  return q.map(n => n/length);
+}
+function matrix([x,y,z,w]) {
+  return [
+    1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w),
+    2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w),
+    2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)
+  ];
+}
+const quarter = Math.PI/2;
+const faceAxes = [turnY(0),turnY(quarter),turnX(quarter),turnY(Math.PI),turnY(-quarter),turnX(-quarter)];
+function pose(face, tilt, yaw) {
+  return compose(turnX(tilt), compose(turnZ(yaw), inverse(faceAxes[face])));
+}
+
+// Trace a rounded solid cube in local coordinates, then project the six labels
+// onto its flat surfaces. A smaller buffer keeps moving dice responsive.
+function drawCube(canvas, id, orientation, size) {
+  const ctx = canvas.getContext("2d");
+  if (canvas.width !== size || canvas.height !== size) {
+    canvas.width = size;
+    canvas.height = size;
+  }
+  const image = ctx.createImageData(size,size);
+  const pixels = image.data;
+  const [red, green, blue] = palette[id];
+  const [a,b,c,d,e,f,g,h,i] = matrix(orientation);
+  const scale = size / 3.27;
+  const radius = .255;
+  const core = 1 - radius;
+  for (let row=0; row<size; row++) {
+    const y = (row+.5-size/2)/scale;
+    for (let col=0; col<size; col++) {
+      const x = (col+.5-size/2)/scale;
+      if (x*x + y*y > 2.42) continue;
+      const baseX = a*x + d*y;
+      const baseY = b*x + e*y;
+      const baseZ = c*x + f*y;
+      let depth = 1.56;
+      for (let step=0; step<12 && depth>-.99; step++) {
+        const u = baseX + g*depth;
+        const v = baseY + h*depth;
+        const w = baseZ + i*depth;
+        const du = u - Math.max(-core, Math.min(core,u));
+        const dv = v - Math.max(-core, Math.min(core,v));
+        const dw = w - Math.max(-core, Math.min(core,w));
+        const length = Math.sqrt(du*du + dv*dv + dw*dw);
+        const distance = length - radius;
+        if (distance > .001) {
+          // Advance to the tangent plane, even when viewing a face edge-on.
+          const approach = g*du + h*dv + i*dw;
+          if (approach <= 0) break;
+          depth -= distance*length/approach;
+          continue;
+        }
+        const nx = (a*du + b*dv + c*dw)/length;
+        const ny = (d*du + e*dv + f*dw)/length;
+        const nz = (g*du + h*dv + i*dw)/length;
+        const diffuse = Math.max(0, -.43*nx - .79*ny + .44*nz);
+        const light = .67 + .40*diffuse - .065*y + .04*depth;
+        const shine = Math.max(0, -.31*nx - .59*ny + .745*nz);
+        const rim = Math.max(0, .8*nx - .54*ny + .26*nz);
+        const reflection = .10*diffuse + .61*Math.pow(shine,72) + .56*Math.pow(rim,18);
+        const offset = 4*(row*size + col);
+        pixels[offset] = red*light*(1-reflection) + 255*reflection;
+        pixels[offset+1] = green*light*(1-reflection) + 255*reflection;
+        pixels[offset+2] = blue*light*(1-reflection) + 255*reflection;
+        pixels[offset+3] = 255;
+        break;
+      }
+    }
+  }
+  ctx.putImageData(image,0,0);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 90px Arial, sans-serif";
+  faceAxes.forEach((axis, index) => {
+    const m = matrix(compose(orientation,axis));
+    if (m[8] < .045) return;
+    ctx.save();
+    const s = scale/100;
+    ctx.setTransform(s*m[0],s*m[3],s*m[1],s*m[4],size/2+scale*m[2],size/2+scale*m[5]);
+    const value = faces[id][index];
+    ctx.fillStyle = "#43133455";
+    ctx.fillText(value,0,9,148);
+    ctx.fillStyle = m[8] > .74 ? "#ffffff" : "#ffffffbf";
+    ctx.fillText(value,0,5,148);
+    ctx.restore();
+  });
+}
+
+function paint(view, q, moving=false) {
+  view.q = q;
+  const large = view.canvas === model;
+  const size = moving ? (large ? 236 : 138) : (large ? 680 : 396);
+  drawCube(view.canvas,view.id,q,size);
+}
+function animate(view, duration, draw, end) {
+  cancelAnimationFrame(view.frame);
+  const start = performance.now();
+  function frame(now) {
+    const t = reducedMotion.matches ? 1 : Math.max(0,Math.min(1,(now-start)/duration));
+    if (t >= 1) {
+      end();
+      return;
+    }
+    draw(t);
+    view.frame = requestAnimationFrame(frame);
+  }
+  view.frame = requestAnimationFrame(frame);
+}
+function settle(view, target) {
+  const from = view.q;
+  animate(view,300, t => paint(view,blend(from,target,1-(1-t)**3),true),
+    () => paint(view,target));
+}
+
+const boxes = colors.map((color, id) => {
+  if (id > 0) {
+    const plus = document.createElement("span");
+    plus.className = "sign";
+    plus.textContent = "+";
+    slots.append(plus);
+  }
+  const box = document.createElement("span");
+  box.className = "slot empty";
+  slots.append(box);
+  return box;
+});
+const dice = colors.map((color,id) => {
+  const button = document.createElement("button");
+  button.className = "die " + color;
+  button.style.setProperty("--delay", id * 120 + "ms");
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden","true");
+  button.append(canvas);
+  tray.append(button);
+  const yaw = [-.4,.33,-.24,.39,-.38][id];
+  const home = pose(0,.61,yaw);
+  const die = {id, button, canvas, home, face:0, dx:0, dy:0, frame:0};
+  paint(die,home);
+  button.addEventListener("pointerdown", event => startTurn(event,die));
+  button.addEventListener("click", event => {
+    if (event.detail === 0) openDie(die);
+  });
+  return die;
+});
+
+const values = () => dice.map(die => faces[die.id][die.face]);
+function render() {
+  const playing = phase === "playing";
+  const rolling = phase === "rolling";
+  const finished = phase === "finished";
+  const numbers = values();
+  dice.forEach((die,id) => {
+    die.button.disabled = rolling;
+    die.button.setAttribute("aria-label", names[id] + "骰子，朝上 " + numbers[id] + "，點選翻看六面");
+  });
+  boxes.forEach((box,id) => {
+    const visible = playing || finished;
+    box.className = visible ? "slot filled " + colors[id] : "slot empty";
+    box.replaceChildren();
+    if (!visible) return;
+    if (byId("tip").hidden) {
+      box.textContent = numbers[id];
+    } else {
+      const unit = document.createElement("span");
+      unit.className = "ones";
+      unit.textContent = numbers[id] % 10;
+      box.append(String(Math.floor(numbers[id]/10)),unit);
+    }
+  });
+  tray.classList.toggle("settled", playing || finished);
+  roll.disabled = rolling;
+  roll.querySelector("span").textContent = {
+    ready:"翻轉骰子", rolling:"翻轉中…", playing:"重新翻轉", finished:"下一題"
+  }[phase];
+  note.textContent = {
+    ready:"點骰子看六面，翻轉後加總朝上的數字",
+    rolling:"等骰子停穩，看看哪一面朝上！",
+    playing:"加總朝上的數字，點骰子可以翻看六面",
+    finished:"點骰子看六面，或按下一題繼續挑戰"
+  }[phase];
+  answer.disabled = !playing;
+  byId("check").disabled = !playing;
+  byId("score").textContent = score;
+}
+
+// Offsets vary within separate landing areas so no die hides another.
+const wide = [[12,37],[31,63],[50,35],[69,63],[88,37]];
+const narrow = [[19,26],[50,25],[81,26],[33,74],[67,74]];
+let layout = wide;
+function place(die, flight=0) {
+  const [x,y] = layout[die.id];
+  const left = x + die.dx;
+  const top = y + die.dy;
+  die.button.style.left = (left + (50-left)*flight) + "%";
+  die.button.style.top = (top + (88-top)*flight) + "%";
+}
+new ResizeObserver(() => {
+  layout = getComputedStyle(tray).getPropertyValue("--spread").trim() === "2" ? narrow : wide;
+  if (phase !== "rolling") dice.forEach(die => place(die));
+}).observe(tray);
+function rollDice() {
+  if (phase === "rolling" || drag || inspect.open) return;
+  tray.scrollIntoView({block:"nearest"});
+  phase = "rolling";
+  answer.value = "";
+  feedback.hidden = true;
+  byId("solution").hidden = true;
+  render();
+  let remaining = dice.length;
+  dice.forEach(die => {
+    const start = die.q;
+    die.face = Math.floor(Math.random()*6);
+    die.dx = Math.random()*2-1;
+    die.dy = Math.random()*6-3;
+    const yaw = (.2+Math.random()*.36)*(Math.random()<.5 ? 1 : -1);
+    die.home = pose(die.face,.61,yaw);
+    const sign = die.id%2 ? -1 : 1;
+    const duration = 860 + die.id*52;
+    animate(die,duration,t => {
+      const travel = Math.max(0,(t-.12)/.88);
+      const gather = t<.12 ? t/.12 : (1-travel)**3;
+      const bounce = Math.abs(Math.sin(travel*Math.PI*2.6))*(1-travel)**1.6;
+      place(die, .79*gather);
+      die.canvas.style.transform = "translateY(" + (-38*bounce) + "%) scale(" + (1+.16*bounce) + ")";
+      die.button.style.setProperty("--shadow",1-.44*bounce);
+      die.button.style.setProperty("--density",1-.65*bounce);
+      const spin = (1-t)**2;
+      const tumble = compose(turnX(spin*Math.PI*4),turnY(sign*spin*Math.PI*2));
+      paint(die,compose(tumble,blend(start,die.home,1-spin)),true);
+    }, () => {
+      place(die);
+      die.canvas.style.transform = "";
+      die.button.style.removeProperty("--shadow");
+      die.button.style.removeProperty("--density");
+      paint(die,die.home);
+      if (--remaining === 0) {
+        phase = "playing";
+        render();
+        if (!byId("guide").open && matchMedia("(pointer:fine)").matches) answer.focus({preventScroll:true});
+      }
+    });
+  });
+}
+roll.addEventListener("click",rollDice);
+byId("helpButton").addEventListener("click", () => byId("guide").showModal());
+byId("hint").addEventListener("click", () => {
+  const tip = byId("tip");
+  tip.hidden = !tip.hidden;
+  byId("hint").setAttribute("aria-expanded", !tip.hidden);
+  byId("hint").querySelector("span").textContent = tip.hidden ? "速算提示" : "收起提示";
+  render();
+  if (!tip.hidden) tip.scrollIntoView({block:"nearest"});
+});
+
+// Exploration has its own rotation. Only a new throw changes the top value.
+function openDie(die) {
+  if (phase === "rolling" || inspect.open || drag) return;
+  inspect.className = colors[die.id];
+  byId("inspectTitle").textContent = names[die.id] + "骰子";
+  byId("topLabel").textContent = phase === "ready" ? "朝上的數字" : "本題朝上的數字";
+  byId("topValue").textContent = faces[die.id][die.face];
+  inspection = {id:die.id,canvas:model,frame:0,face:die.face};
+  byId("faceList").replaceChildren();
+  faces[die.id].forEach((value,face) => {
+    const button = document.createElement("button");
+    button.textContent = value;
+    button.setAttribute("aria-pressed",face===die.face);
+    button.addEventListener("click", () => showFace(face));
+    byId("faceList").append(button);
+  });
+  paint(inspection,pose(die.face,.42,-.39));
+  inspect.showModal();
+}
+function showFace(face) {
+  if (!inspection) return;
+  inspection.face = face;
+  Array.from(byId("faceList").children).forEach((button,i) =>
+    button.setAttribute("aria-pressed",i===face));
+  settle(inspection,pose(face,.42,-.39));
+}
+function nearestFace(q) {
+  const front = faceAxes.map(axis => matrix(compose(q,axis))[8]);
+  return front.indexOf(Math.max(...front));
+}
+function startTurn(event,view) {
+  if (phase === "rolling" || drag || event.button !== 0) return;
+  cancelAnimationFrame(view.frame);
+  event.currentTarget.setPointerCapture(event.pointerId);
+  drag = {view, pointer:event.pointerId, start:view.q, x:event.clientX, y:event.clientY,
+    span:event.currentTarget.clientWidth*.54, moved:false};
+}
+model.addEventListener("pointerdown",event => startTurn(event,inspection));
+document.addEventListener("pointermove",event => {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx,dy)<6) return;
+  drag.moved = true;
+  const turn = compose(turnX(-dy*quarter/drag.span),turnY(dx*quarter/drag.span));
+  paint(drag.view,compose(turn,drag.start),true);
+});
+function endTurn(event) {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  const {view,moved} = drag;
+  drag = null;
+  if (view === inspection) {
+    showFace(nearestFace(view.q));
+  } else {
+    settle(view,view.home);
+    if (!moved && event.type === "pointerup") openDie(view);
+  }
+}
+document.addEventListener("pointerup",endTurn);
+document.addEventListener("pointercancel",endTurn);
+document.addEventListener("lostpointercapture",endTurn);
+inspect.addEventListener("keydown",event => {
+  const turns = {ArrowRight:turnY(quarter),ArrowLeft:turnY(-quarter),
+    ArrowUp:turnX(quarter),ArrowDown:turnX(-quarter)};
+  if (!Object.hasOwn(turns,event.key) || drag) return;
+  event.preventDefault();
+  showFace(nearestFace(compose(turns[event.key],inverse(faceAxes[inspection.face]))));
+});
+inspect.addEventListener("close",() => {
+  if (drag?.view === inspection) drag = null;
+  cancelAnimationFrame(inspection.frame);
+  inspection = null;
+});
+
+function showFeedback(message, kind) {
+  byId("message").textContent = message;
+  feedback.className = kind;
+  byId("showSolution").hidden = kind !== "error";
+  feedback.hidden = false;
+  feedback.scrollIntoView({block:"nearest"});
+}
+function finish(correct) {
+  phase = "finished";
+  const numbers = values();
+  const units = numbers.map(number => number % 10);
+  const sum = units.reduce((a,b) => a+b, 0);
+  const total = numbers.reduce((a,b) => a+b, 0);
+  if (correct) score++;
+  answer.value = total;
+  render();
+  const solution = byId("solution");
+  solution.textContent = "個位數相加　" + units.join(" ＋ ") + " ＝ " + sum +
+    "。前兩位是 50 − " + sum + " ＝ " + (50-sum) +
+    "，後兩位是 " + String(sum).padStart(2,"0") + "。";
+  solution.hidden = false;
+  showFeedback(correct ? "答對了！總和是 " + total + "，獲得一顆星！" :
+    "這題的總和是 " + total + "。看看怎麼速算吧！", correct ? "success" : "review");
+  if (correct && !reducedMotion.matches) celebrate();
+}
+answer.addEventListener("input", () => {
+  answer.value = answer.value.normalize("NFKC").replace(/[^0-9]/g,"");
+});
+byId("equation").addEventListener("submit", event => {
+  event.preventDefault();
+  if (phase !== "playing") return;
+  if (!answer.value) {
+    showFeedback("先輸入你算出的總和。","notice");
+    answer.focus();
+  } else if (Number(answer.value) === values().reduce((a,b) => a+b, 0)) {
+    finish(true);
+  } else {
+    showFeedback("再試一次！可以先檢查五個個位數的和。","error");
+    answer.select();
+  }
+});
+byId("showSolution").addEventListener("click", () => {
+  if (phase === "playing") finish(false);
+});
+
+function celebrate() {
+  const canvas = byId("confetti");
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  canvas.hidden = false;
+  const ctx = canvas.getContext("2d");
+  const palette = ["#ffd338","#fc675d","#36d299","#c390ff","#58c8ff"];
+  const pieces = Array.from({length:82}, (_, i) => ({
+    x: i%2 ? 0 : canvas.width,
+    y: canvas.height * (.6 + Math.random() * .23),
+    vx: (i%2 ? 1 : -1) * (.1 + Math.random() * .62) * canvas.width,
+    vy: -350 - Math.random() * 680,
+    color:palette[i%palette.length]
+  }));
+  const start = performance.now();
+  function frame(now) {
+    const t = (now - start) / 1000;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if (t > 1.6 || phase !== "finished") {
+      canvas.hidden = true;
+      return;
+    }
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x + p.vx*t, p.y + p.vy*t + 950*t*t);
+      ctx.rotate(t*9 + p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-5,-3,11,7);
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+render();
+</script>
+</body>
+</html>
